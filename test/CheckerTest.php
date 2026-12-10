@@ -232,4 +232,137 @@ class CheckerTest extends \PHPUnit\Framework\TestCase
             ]
         );
     }
+
+    /**
+     * Test for check accepting dropped diacritics (issue #69).
+     *
+     * @dataProvider acceptDroppedDiacriticsProvider
+     */
+    public function testAcceptDroppedDiacritics($subject, $properties, $expected)
+    {
+        $name = $subject->getName();
+        $surname = $subject->getSurname();
+        $belfioreCode = $subject->getBelfioreCode();
+
+        $checker = new Checker($subject, $properties);
+        $this->assertSame($expected, $checker->check());
+
+        // The given subject must not be modified by the check.
+        $this->assertSame($name, $subject->getName());
+        $this->assertSame($surname, $subject->getSurname());
+        $this->assertSame($belfioreCode, $subject->getBelfioreCode());
+    }
+
+    /**
+     * The accept dropped diacritics provider.
+     *
+     * The official rule transliterates accented letters ("Alù" -> "ALU" ->
+     * LAU), but some codici fiscali were issued with them dropped ("Alù" ->
+     * "AL" -> LAX). Issue #69 reports a real one for a person born in 1976.
+     */
+    public static function acceptDroppedDiacriticsProvider()
+    {
+        return [
+          'official code accepted by default' => [
+            self::alu('Mario'),
+            ['codiceFiscaleToCheck' => 'LAUMRA76E12H501U'],
+            true,
+          ],
+          'dropped code rejected by default' => [
+            self::alu('Mario'),
+            ['codiceFiscaleToCheck' => 'LAXMRA76E12H501D'],
+            false,
+          ],
+          'dropped code rejected when the option is false' => [
+            self::alu('Mario'),
+            [
+              'codiceFiscaleToCheck' => 'LAXMRA76E12H501D',
+              'acceptDroppedDiacritics' => false,
+            ],
+            false,
+          ],
+          'dropped code accepted with the option' => [
+            self::alu('Mario'),
+            [
+              'codiceFiscaleToCheck' => 'LAXMRA76E12H501D',
+              'acceptDroppedDiacritics' => true,
+            ],
+            true,
+          ],
+          'official code still accepted with the option' => [
+            self::alu('Mario'),
+            [
+              'codiceFiscaleToCheck' => 'LAUMRA76E12H501U',
+              'acceptDroppedDiacritics' => true,
+            ],
+            true,
+          ],
+          'dropped code accepted with decomposed (NFD) input' => [
+            self::alu('Mario', "Alu\u{300}"),
+            [
+              'codiceFiscaleToCheck' => 'LAXMRA76E12H501D',
+              'acceptDroppedDiacritics' => true,
+            ],
+            true,
+          ],
+          'dropped code with omocodia accepted with the option' => [
+            self::alu('Mario'),
+            [
+              'codiceFiscaleToCheck' => 'LAXMRA76E12H5LMG',
+              'acceptDroppedDiacritics' => true,
+              'omocodiaLevel' => Checker::ALL_OMOCODIA_LEVELS,
+            ],
+            true,
+          ],
+          'diacritics dropped in both name and surname accepted' => [
+            self::alu('Noè'),
+            [
+              'codiceFiscaleToCheck' => 'LAXNOX76E12H501E',
+              'acceptDroppedDiacritics' => true,
+            ],
+            true,
+          ],
+          'diacritics dropped in the surname only rejected' => [
+            self::alu('Noè'),
+            [
+              'codiceFiscaleToCheck' => 'LAXNOE76E12H501L',
+              'acceptDroppedDiacritics' => true,
+            ],
+            false,
+          ],
+          'dropped code accepted with an alternative Belfiore code' => [
+            self::alu('Mario'),
+            [
+              'codiceFiscaleToCheck' => 'LAXMRA76E12F205G',
+              'alternativeBelfioreCodes' => ['F205'],
+              'acceptDroppedDiacritics' => true,
+            ],
+            true,
+          ],
+          'unrelated code rejected with the option' => [
+            self::alu('Mario'),
+            [
+              'codiceFiscaleToCheck' => 'RSSMRA85T10A562S',
+              'acceptDroppedDiacritics' => true,
+            ],
+            false,
+          ],
+        ];
+    }
+
+    /**
+     * A person with the surname from issue #69, born in Rome in 1976.
+     */
+    private static function alu($name, $surname = 'Alù')
+    {
+        return new Subject(
+            [
+            'name' => $name,
+            'surname' => $surname,
+            'birthDate' => '1976-05-12',
+            'gender' => 'M',
+            'belfioreCode' => 'H501',
+            ]
+        );
+    }
 }
