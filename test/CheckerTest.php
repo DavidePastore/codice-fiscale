@@ -365,4 +365,28 @@ class CheckerTest extends \PHPUnit\Framework\TestCase
             ]
         );
     }
+
+    /**
+     * Test that the checker rejects an invalid subject with an exception
+     * instead of crashing or returning a wrong result (issue #36).
+     */
+    public function testInvalidSubject()
+    {
+        $subject = new Subject(
+            [
+            'name' => 'Mario',
+            'surname' => 'Rossi',
+            'birthDate' => '1985-12-10',
+            'gender' => 'M',
+            'belfioreCode' => 'A56',
+            ]
+        );
+        $checker = new Checker($subject, [
+            'codiceFiscaleToCheck' => 'RSSMRA85T10A562S',
+        ]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid subject: the belfioreCode must be a letter followed by 3 digits');
+        $checker->check();
+    }
 }

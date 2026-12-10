@@ -49,6 +49,14 @@ $codiceFiscale = $calculator->calculate();
 echo $codiceFiscale; //"RSSMRA85T10A562S"
 ```
 
+Tutte le proprietà del `Subject` sono obbligatorie: `name` e `surname` devono essere stringhe, `birthDate` deve essere impostata, `gender` deve essere "M" o "F" e `belfioreCode` deve essere una lettera seguita da 3 cifre (ad esempio "A562"); le minuscole sono accettate. Altrimenti `calculate()`, `calculateAllPossibilities()` e il `check()` del `Checker` lanciano una `InvalidArgumentException` che indica la proprietà non valida.
+
+```php
+$subject->setBelfioreCode("A56");
+$calculator->calculate();
+// InvalidArgumentException: Invalid subject: the belfioreCode must be a letter followed by 3 digits (e.g. "A562"), "A56" given.
+```
+
 
 Puoi anche aggiungere un array per la configurazione aggiuntiva di `Calculator`. Le keys disponibili nell'array sono:
 - "omocodiaLevel": specifica il livello di omocodia che `Calculator` dovrebbe considerare.

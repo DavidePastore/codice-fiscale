@@ -49,6 +49,14 @@ $codiceFiscale = $calculator->calculate();
 echo $codiceFiscale; //"RSSMRA85T10A562S"
 ```
 
+All the `Subject` properties are required: `name` and `surname` must be strings, `birthDate` must be set, `gender` must be "M" or "F" and `belfioreCode` must be a letter followed by 3 digits (e.g. "A562"); lowercase is accepted. Otherwise `calculate()`, `calculateAllPossibilities()` and the `Checker`'s `check()` throw an `InvalidArgumentException` that names the invalid property.
+
+```php
+$subject->setBelfioreCode("A56");
+$calculator->calculate();
+// InvalidArgumentException: Invalid subject: the belfioreCode must be a letter followed by 3 digits (e.g. "A562"), "A56" given.
+```
+
 
 You can also add an array for additional configuration for the `Calculator`. Available array keys are:
 - "omocodiaLevel": specifies the level of omocodia that the `Calculator` should consider.
