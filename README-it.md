@@ -236,7 +236,8 @@ Array
 
 Usa il verificatore per verificare se il codice fiscale utilizzato è corretto per il soggetto ed eventuali configurazioni aggiuntive. L'array di configurazione aggiuntiva per il `Checker` ha le seguenti key:
 - "codiceFiscaleToCheck": il codice fiscale da verificare;
-- "omocodiaLevel": il livello di omocodia da usare per il check.
+- "omocodiaLevel": il livello di omocodia da usare per il check;
+- "alternativeBelfioreCodes": un array di altri codici Belfiore da accettare, ad esempio il vecchio codice di un comune accorpato.
 
 ```php
 use CodiceFiscale\Checker;
@@ -282,6 +283,33 @@ $subject = new Subject(
 $checker = new Checker($subject, array(
   "codiceFiscaleToCheck" => "SNTRRT63E08H50ML",
   "omocodiaLevel" => Checker::ALL_OMOCODIA_LEVELS
+));
+
+$response = $checker->check();
+echo $response; // true
+```
+
+
+Se un comune ha cambiato codice Belfiore (ad esempio dopo una fusione), chi è nato lì prima del cambio mantiene il vecchio codice nel proprio codice fiscale. Usa la key "alternativeBelfioreCodes" per accettare anche i vecchi codici. Il `belfioreCode` del `Subject` viene sempre verificato.
+
+```php
+use CodiceFiscale\Checker;
+use CodiceFiscale\Subject;
+
+// Gravedona (E151) ora fa parte di Gravedona ed Uniti (M315).
+$subject = new Subject(
+  array(
+    "name" => "Mario",
+    "surname" => "Rossi",
+    "birthDate" => "1985-12-10",
+    "gender" => "M",
+    "belfioreCode" => "M315"
+  )
+);
+
+$checker = new Checker($subject, array(
+  "codiceFiscaleToCheck" => "RSSMRA85T10E151D",
+  "alternativeBelfioreCodes" => array("E151")
 ));
 
 $response = $checker->check();
