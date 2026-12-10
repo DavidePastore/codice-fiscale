@@ -2,6 +2,8 @@
 
 namespace CodiceFiscale;
 
+use DateTimeInterface;
+use InvalidArgumentException;
 use Normalizer;
 
 /**
@@ -48,9 +50,12 @@ class Calculator extends AbstractCalculator
      * Calculate the code fiscale.
      *
      * @returns string The complete codice fiscale.
+     * @throws InvalidArgumentException If the subject is not valid.
      */
     public function calculate()
     {
+        $this->validateSubject();
+
         $temporaryCodiceFiscale = $this->calculateSurname() . $this->calculateName() .
                 $this->calculateBirthDateAndGender() . $this->calculateBelfioreCode();
         $temporaryCodiceFiscale = $this->calculateOmocodia($temporaryCodiceFiscale);
@@ -62,6 +67,7 @@ class Calculator extends AbstractCalculator
      * Calculate all possibilities for the code fiscale.
      *
      * @return array The list of all possibilities for the code fiscale.
+     * @throws InvalidArgumentException If the subject is not valid.
      */
     public function calculateAllPossibilities()
     {
@@ -72,6 +78,65 @@ class Calculator extends AbstractCalculator
         }
 
         return $allPossibilities;
+    }
+
+    /**
+     * Check that the subject has everything needed to calculate the
+     * codice fiscale, in the expected format.
+     *
+     * @throws InvalidArgumentException If the subject is not valid.
+     */
+    private function validateSubject()
+    {
+        $subject = $this->subject;
+
+        if (!is_string($subject->getName())) {
+            throw new InvalidArgumentException(
+                'Invalid subject: the name must be a string, ' . self::describe($subject->getName()) . ' given.'
+            );
+        }
+
+        if (!is_string($subject->getSurname())) {
+            throw new InvalidArgumentException(
+                'Invalid subject: the surname must be a string, ' . self::describe($subject->getSurname()) . ' given.'
+            );
+        }
+
+        if (!$subject->getBirthDate() instanceof DateTimeInterface) {
+            throw new InvalidArgumentException(
+                'Invalid subject: the birthDate must be set, ' . self::describe($subject->getBirthDate()) . ' given.'
+            );
+        }
+
+        $gender = $subject->getGender();
+        if (!is_string($gender) || !in_array(strtoupper($gender), array(self::CHR_MALE, self::CHR_WOMEN), true)) {
+            throw new InvalidArgumentException(
+                'Invalid subject: the gender must be "M" or "F", ' . self::describe($gender) . ' given.'
+            );
+        }
+
+        $belfioreCode = $subject->getBelfioreCode();
+        if (!is_string($belfioreCode) || !preg_match('/^[A-Z][0-9]{3}$/i', $belfioreCode)) {
+            throw new InvalidArgumentException(
+                'Invalid subject: the belfioreCode must be a letter followed by 3 digits (e.g. "A562"), ' .
+                self::describe($belfioreCode) . ' given.'
+            );
+        }
+    }
+
+    /**
+     * Describe a value for an error message.
+     *
+     * @param mixed $value The value.
+     * @return string The description.
+     */
+    private static function describe($value)
+    {
+        if (is_string($value)) {
+            return '"' . $value . '"';
+        }
+
+        return $value === null ? 'null' : gettype($value);
     }
 
     /**

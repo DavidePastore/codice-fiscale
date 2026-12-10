@@ -328,19 +328,6 @@ class CalculatorTest extends \PHPUnit\Framework\TestCase
             -1,
             'RGUVSM80A01D641N',
           ],
-          [
-            new Subject(
-                [
-                'name' => "Massimiliano",
-                'surname' => "Arione",
-                'birthDate' => '1974-04-01',
-                'gender' => 'M',
-                'belfioreCode' => 'EE',
-                ]
-            ),
-            -1,
-            'RNAMSM74D01EEV',
-          ],
         ];
     }
 
@@ -633,5 +620,142 @@ class CalculatorTest extends \PHPUnit\Framework\TestCase
             ],
           ],
         ];
+    }
+
+    /**
+     * Test that calculate() and calculateAllPossibilities() reject an
+     * invalid subject with a clear message (issue #36).
+     *
+     * @dataProvider invalidSubjectProvider
+     */
+    public function testInvalidSubject(array $properties, string $expectedMessage): void
+    {
+        $calculator = new Calculator(new Subject($properties));
+        try {
+            $calculator->calculate();
+            $this->fail('calculate() did not throw.');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertSame($expectedMessage, $e->getMessage());
+        }
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($expectedMessage);
+        $calculator->calculateAllPossibilities();
+    }
+
+    /**
+     * The invalid subject provider.
+     */
+    public static function invalidSubjectProvider(): array
+    {
+        $belfioreMessage = 'Invalid subject: the belfioreCode must be a letter followed by 3 digits (e.g. "A562"), ';
+
+        return [
+          'name missing' => [
+            self::validProperties(['name' => null]),
+            'Invalid subject: the name must be a string, null given.',
+          ],
+          'surname missing' => [
+            self::validProperties(['surname' => null]),
+            'Invalid subject: the surname must be a string, null given.',
+          ],
+          'birthDate missing' => [
+            self::validProperties(['birthDate' => null]),
+            'Invalid subject: the birthDate must be set, null given.',
+          ],
+          'gender missing' => [
+            self::validProperties(['gender' => null]),
+            'Invalid subject: the gender must be "M" or "F", null given.',
+          ],
+          'gender empty' => [
+            self::validProperties(['gender' => '']),
+            'Invalid subject: the gender must be "M" or "F", "" given.',
+          ],
+          'gender invalid' => [
+            self::validProperties(['gender' => 'X']),
+            'Invalid subject: the gender must be "M" or "F", "X" given.',
+          ],
+          'belfioreCode missing' => [
+            self::validProperties(['belfioreCode' => null]),
+            $belfioreMessage . 'null given.',
+          ],
+          'belfioreCode empty' => [
+            self::validProperties(['belfioreCode' => '']),
+            $belfioreMessage . '"" given.',
+          ],
+          'belfioreCode too short' => [
+            self::validProperties(['belfioreCode' => 'A56']),
+            $belfioreMessage . '"A56" given.',
+          ],
+          'belfioreCode too long' => [
+            self::validProperties(['belfioreCode' => 'A5621']),
+            $belfioreMessage . '"A5621" given.',
+          ],
+          'belfioreCode with only letters' => [
+            self::validProperties(['belfioreCode' => 'EE']),
+            $belfioreMessage . '"EE" given.',
+          ],
+          'belfioreCode with invalid characters' => [
+            self::validProperties(['belfioreCode' => '12#4']),
+            $belfioreMessage . '"12#4" given.',
+          ],
+          'belfioreCode with omocodia letters' => [
+            self::validProperties(['belfioreCode' => 'A56N']),
+            $belfioreMessage . '"A56N" given.',
+          ],
+          'belfioreCode not a string' => [
+            self::validProperties(['belfioreCode' => 562]),
+            $belfioreMessage . 'integer given.',
+          ],
+        ];
+    }
+
+    /**
+     * Test that the subject is validated when the code is calculated, so a
+     * change made through a setter after creating the calculator is caught.
+     */
+    public function testSubjectChangedAfterCreatingTheCalculator(): void
+    {
+        $subject = new Subject(self::validProperties());
+        $calculator = new Calculator($subject);
+        $this->assertSame('RSSMRA85T10A562S', $calculator->calculate());
+
+        $subject->setGender('X');
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid subject: the gender must be "M" or "F", "X" given.');
+        $calculator->calculate();
+    }
+
+    /**
+     * Test that a lowercase gender and Belfiore code are still accepted.
+     */
+    public function testLowercaseGenderAndBelfioreCode(): void
+    {
+        $lowercase = new Subject(self::validProperties(['gender' => 'f', 'belfioreCode' => 'a562']));
+        $uppercase = new Subject(self::validProperties(['gender' => 'F', 'belfioreCode' => 'A562']));
+
+        $this->assertSame(
+            (new Calculator($uppercase))->calculate(),
+            (new Calculator($lowercase))->calculate()
+        );
+    }
+
+    /**
+     * Valid subject properties, with the given overrides. A null override
+     * removes the property.
+     */
+    private static function validProperties(array $overrides = []): array
+    {
+        $properties = array_merge([
+            'name' => 'Mario',
+            'surname' => 'Rossi',
+            'birthDate' => '1985-12-10',
+            'gender' => 'M',
+            'belfioreCode' => 'A562',
+        ], $overrides);
+
+        return array_filter($properties, function ($value) {
+            return $value !== null;
+        });
     }
 }
