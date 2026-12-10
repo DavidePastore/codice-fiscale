@@ -237,7 +237,8 @@ Array
 Usa il verificatore per verificare se il codice fiscale utilizzato è corretto per il soggetto ed eventuali configurazioni aggiuntive. L'array di configurazione aggiuntiva per il `Checker` ha le seguenti key:
 - "codiceFiscaleToCheck": il codice fiscale da verificare;
 - "omocodiaLevel": il livello di omocodia da usare per il check;
-- "alternativeBelfioreCodes": un array di altri codici Belfiore da accettare, ad esempio il vecchio codice di un comune accorpato.
+- "alternativeBelfioreCodes": un array di altri codici Belfiore da accettare, ad esempio il vecchio codice di un comune accorpato;
+- "acceptDroppedDiacritics": se `true`, accetta anche i codici in cui le lettere accentate del nome e del cognome sono state eliminate invece che traslitterate (default `false`).
 
 ```php
 use CodiceFiscale\Checker;
@@ -310,6 +311,31 @@ $subject = new Subject(
 $checker = new Checker($subject, array(
   "codiceFiscaleToCheck" => "RSSMRA85T10E151D",
   "alternativeBelfioreCodes" => array("E151")
+));
+
+$response = $checker->check();
+echo $response; // true
+```
+
+Alcuni codici fiscali sono stati rilasciati eliminando le lettere accentate del nome o del cognome invece di traslitterarle. Ad esempio, la regola ufficiale trasforma il cognome "Alù" in `LAU`, ma alcune persone con quel cognome hanno `LAX`. Usa la key "acceptDroppedDiacritics" per accettare anche questi codici. La forma ufficiale, traslitterata, viene sempre verificata.
+
+```php
+use CodiceFiscale\Checker;
+use CodiceFiscale\Subject;
+
+$subject = new Subject(
+  array(
+    "name" => "Mario",
+    "surname" => "Alù",
+    "birthDate" => "1976-05-12",
+    "gender" => "M",
+    "belfioreCode" => "H501"
+  )
+);
+
+$checker = new Checker($subject, array(
+  "codiceFiscaleToCheck" => "LAXMRA76E12H501D",
+  "acceptDroppedDiacritics" => true
 ));
 
 $response = $checker->check();

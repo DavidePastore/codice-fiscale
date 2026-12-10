@@ -237,7 +237,8 @@ Array
 Use the checker to check if the given codice fiscale is ok for the given `Subject` and additional configuration. The additional configuration array for the `Checker` has the given available keys:
 - "codiceFiscaleToCheck": the codice fiscale to check;
 - "omocodiaLevel": the omocodia level to use to check;
-- "alternativeBelfioreCodes": an array of other Belfiore codes to accept, e.g. the old code of a merged municipality.
+- "alternativeBelfioreCodes": an array of other Belfiore codes to accept, e.g. the old code of a merged municipality;
+- "acceptDroppedDiacritics": if `true`, also accept codes where the accented letters of the name and surname were dropped instead of transliterated (default `false`).
 
 ```php
 use CodiceFiscale\Checker;
@@ -310,6 +311,31 @@ $subject = new Subject(
 $checker = new Checker($subject, array(
   "codiceFiscaleToCheck" => "RSSMRA85T10E151D",
   "alternativeBelfioreCodes" => array("E151")
+));
+
+$response = $checker->check();
+echo $response; // true
+```
+
+Some codici fiscali were issued with the accented letters of the name or surname dropped instead of transliterated. For example, the official rule turns the surname "Alù" into `LAU`, but some people with that surname have `LAX`. Use the "acceptDroppedDiacritics" key to also accept those codes. The official, transliterated form is always checked too.
+
+```php
+use CodiceFiscale\Checker;
+use CodiceFiscale\Subject;
+
+$subject = new Subject(
+  array(
+    "name" => "Mario",
+    "surname" => "Alù",
+    "birthDate" => "1976-05-12",
+    "gender" => "M",
+    "belfioreCode" => "H501"
+  )
+);
+
+$checker = new Checker($subject, array(
+  "codiceFiscaleToCheck" => "LAXMRA76E12H501D",
+  "acceptDroppedDiacritics" => true
 ));
 
 $response = $checker->check();
