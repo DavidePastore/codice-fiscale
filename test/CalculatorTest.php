@@ -314,6 +314,20 @@ class CalculatorTest extends \PHPUnit\Framework\TestCase
             -1,
             'SSOZCA54L01A794X',
           ],
+          // Issue #72: accented vowels must be transliterated, not dropped.
+          [
+            new Subject(
+                [
+                'name' => "Vörosmärty",
+                'surname' => "Rúgáí",
+                'birthDate' => '1980-01-01',
+                'gender' => 'M',
+                'belfioreCode' => 'D641',
+                ]
+            ),
+            -1,
+            'RGUVSM80A01D641N',
+          ],
           [
             new Subject(
                 [
